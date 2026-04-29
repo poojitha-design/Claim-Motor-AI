@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AZIC — Motor Claims Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0b1020;--bg-soft:#111733;--surface:#fff;--surface-muted:#f5f6fb;
+  --ink:#0b1020;--ink-muted:#525975;--ink-subtle:#8a90a8;
+  --brand:#4f46e5;--brand-2:#7c3aed;--brand-soft:#eef2ff;
+  --accent:#10b981;--warn:#f59e0b;--danger:#ef4444;--border:#e5e7f0;
+  --radius-sm:8px;--radius:14px;--radius-lg:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter',-apple-system,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+
+/* Shell */
+.app-shell{display:grid;grid-template-columns:256px 1fr 296px;grid-template-rows:54px 1fr;height:100vh;overflow:hidden}
+
+/* Topnav */
+.topnav{grid-column:1/-1;background:var(--bg);border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;padding:0 18px;gap:13px}
+.logo{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700;color:white;letter-spacing:-.01em}
+.logo-icon{width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nav-div{height:18px;width:1px;background:rgba(255,255,255,.12)}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:12.5px;color:rgba(255,255,255,.4)}
+.breadcrumb .cur{color:rgba(255,255,255,.85);font-weight:500}
+.nav-sp{flex:1}
+.claim-chip{background:rgba(79,70,229,.18);border:1px solid rgba(79,70,229,.35);color:#a5b4fc;font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px;font-family:'JetBrains Mono',monospace}
+.status-chip{padding:3px 9px;border-radius:5px;font-size:10.5px;font-weight:700;background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.25)}
+.avatar{width:28px;height:28px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:white}
+
+/* Sidebar */
+.sidebar{background:var(--bg-soft);border-right:1px solid rgba(255,255,255,.06);overflow-y:auto;display:flex;flex-direction:column}
+.claim-card{margin:14px;padding:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius)}
+.cc-lbl{font-size:10px;font-weight:700;color:rgba(255,255,255,.32);letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.cc-val{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.86);margin-bottom:9px}
+.cc-val.mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:#a5b4fc}
+.cc-hr{height:1px;background:rgba(255,255,255,.06);margin:9px 0}
+.auth-pill{display:flex;justify-content:space-between;align-items:center;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);border-radius:7px;padding:7px 9px;margin-top:5px}
+.auth-lbl{font-size:10px;color:rgba(255,255,255,.42)}
+.auth-val{font-size:12.5px;font-weight:800;color:#fbbf24;font-family:'JetBrains Mono',monospace}
+
+.step-nav{padding:0 13px 16px}
+.snav-head{font-size:10px;font-weight:700;color:rgba(255,255,255,.28);letter-spacing:.12em;text-transform:uppercase;padding:0 8px;margin-bottom:7px;margin-top:2px}
+.sitem{display:flex;align-items:center;gap:10px;padding:8px 9px;border-radius:9px;cursor:pointer;transition:background .15s}
+.sitem:hover{background:rgba(255,255,255,.04)}
+.sitem.active{background:rgba(79,70,229,.14)}
+.snum{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;flex-shrink:0;border:2px solid rgba(255,255,255,.12);color:rgba(255,255,255,.34);transition:all .2s}
+.sitem.active .snum{background:var(--brand);border-color:var(--brand);color:white;box-shadow:0 0 0 3px rgba(79,70,229,.28)}
+.sitem.done .snum{background:var(--accent);border-color:var(--accent);color:white}
+.stitle{font-size:12.5px;font-weight:500;color:rgba(255,255,255,.4)}
+.sitem.active .stitle{color:rgba(255,255,255,.92);font-weight:600}
+.sitem.done .stitle{color:rgba(255,255,255,.52)}
+.ssub{font-size:10.5px;color:rgba(255,255,255,.24);margin-top:1px}
+.sitem.active .ssub{color:rgba(255,255,255,.38)}
+.sconn{width:1px;height:12px;background:rgba(255,255,255,.07);margin-left:20px}
+
+/* Canvas */
+.canvas{background:#f3f4f8;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.chdr{background:white;border-bottom:1px solid var(--border);padding:16px 24px 14px;position:sticky;top:0;z-index:20;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.sbadge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:var(--brand);background:var(--brand-soft);padding:3px 9px;border-radius:5px;margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase}
+.chdr h2{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-bottom:2px}
+.chdr p{font-size:13px;color:var(--ink-muted)}
+.cbody{flex:1;padding:20px 24px}
+.cfooter{background:white;border-top:1px solid var(--border);padding:13px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;bottom:0;z-index:20}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:inherit}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+.btn-sec{background:white;border:1.5px solid var(--border);color:var(--ink-muted)}
+.btn-sec:hover{border-color:var(--ink-muted);color:var(--ink)}
+.btn-pri{background:var(--brand);color:white;box-shadow:0 2px 8px rgba(79,70,229,.28)}
+.btn-pri:hover:not(:disabled){background:#4338ca;transform:translateY(-1px);box-shadow:0 4px 14px rgba(79,70,229,.35)}
+.btn-ok{background:var(--accent);color:white;box-shadow:0 2px 8px rgba(16,185,129,.28)}
+.btn-ok:hover{background:#059669}
+.btn-sm{padding:5px 12px;font-size:12px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--border);background:white;color:var(--ink);cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s}
+.btn-sm:hover{border-color:var(--brand);color:var(--brand)}
+
+/* Step screens */
+.sscr{display:none;flex-direction:column;flex:1}
+.sscr.active{display:flex;flex-direction:column;min-height:calc(100vh - 54px)}
+.hidden{display:none!important}
+
+/* Info banner */
+.ibanner{background:var(--brand-soft);border:1px solid rgba(79,70,229,.14);border-radius:9px;padding:10px 14px;font-size:12.5px;color:#4338ca;font-weight:500;margin-bottom:14px;display:flex;align-items:center;gap:9px}
+
+/* Photo Zones */
+.photo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.pzone{background:white;border:2px dashed var(--border);border-radius:var(--radius);aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;user-select:none}
+.pzone:hover{border-color:var(--brand);background:var(--brand-soft)}
+.pzone.up{border:2px solid var(--accent);cursor:default}
+.pzone .zcar{font-size:52px;opacity:.07;position:absolute}
+.pzone.up .zcar,.pzone.up .zico,.pzone.up .zlbl,.pzone.up .zsub{display:none}
+.zico{font-size:20px;margin-bottom:7px;position:relative}
+.zlbl{font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:2px;position:relative}
+.zsub{font-size:11.5px;color:var(--ink-subtle);position:relative}
+.zthumb{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:white}
+.pzone.up .zthumb{display:flex}
+.zcheck{display:none;position:absolute;top:8px;right:8px;width:20px;height:20px;background:var(--accent);border-radius:50%;align-items:center;justify-content:center;color:white;font-size:10px;font-weight:800;z-index:2}
+.pzone.up .zcheck{display:flex}
+
+/* Upload bar */
+.upbar-wrap{display:none;background:white;border-radius:9px;border:1px solid var(--border);padding:12px 16px;margin-bottom:14px}
+.upbar-head{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:7px}
+.upbar-cnt{color:var(--brand)}
+.uptrack{height:4px;background:#eee;border-radius:2px;overflow:hidden}
+.upfill{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-2));border-radius:2px;width:0;transition:width .4s ease}
+
+/* OCR */
+.ocr-panel{background:white;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;margin-bottom:16px}
+.ocr-hdr{padding:11px 16px;background:linear-gradient(90deg,#0b1020,#1e1f5c);display:flex;align-items:center;gap:9px}
+.ocr-hdr h3{font-size:12.5px;font-weight:700;color:white}
+.ocr-ok{display:flex;align-items:center;gap:5px;font-size:10.5px;color:#34d399;margin-left:auto}
+.ocr-dot{width:5px;height:5px;background:#34d399;border-radius:50%;animation:pulse 1.5s infinite}
+.ocr-body{padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+.ofield{display:flex;flex-direction:column;gap:3px}
+.ofield label{font-size:10px;font-weight:700;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:.08em}
+.ofield input{border:1.5px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12.5px;font-family:inherit;color:var(--ink);background:var(--surface-muted);outline:none;transition:border-color .2s,background .2s}
+.ofield input:focus{border-color:var(--brand);background:white}
+.ofield.s2{grid-column:span 2}
+.oskel{height:32px;border-radius:6px;background:linear-gradient(90deg,#ededf5 25%,#e0e1ed 50%,#ededf5 75%);background-size:200% 100%;animation:shimmer 1.4s infinite}
+
+/* Section divider */
+.sec-divider{display:flex;align-items:center;gap:12px;margin:18px 0 14px}
+.sec-divider .sdline{flex:1;height:1px;background:var(--border)}
+.sec-divider .sdlabel{font-size:10.5px;font-weight:700;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
+
+/* Doc zones */
+.doc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.dzone{background:white;border:1.5px dashed var(--border);border-radius:var(--radius);padding:20px 14px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;transition:all .2s;text-align:center;position:relative;user-select:none}
+.dzone:hover{border-color:var(--brand);background:var(--brand-soft)}
+.dzone.up{border-color:var(--accent);border-style:solid;background:#f0fdf7;cursor:default}
+.dico{font-size:28px}
+.dname{font-size:12.5px;font-weight:700;color:var(--ink)}
+.dsub{font-size:11px;color:var(--ink-subtle);line-height:1.4}
+.dzone.up .dsub{display:none}
+.dtag{display:none;font-size:11.5px;font-weight:700;color:var(--accent)}
+.dzone.up .dtag{display:block}
+
+/* Form fields */
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:11.5px;font-weight:600;color:var(--ink-muted)}
+.fg input,.fg select{border:1.5px solid var(--border);border-radius:7px;padding:8px 11px;font-size:13px;font-family:inherit;color:var(--ink);background:white;outline:none;transition:border-color .2s}
+.fg input:focus,.fg select:focus{border-color:var(--brand)}
+
+/* Fraud section */
+.fraud-wrap{display:none;background:white;border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-top:14px}
+.fraud-wrap.show{display:block}
+.fraud-top{display:flex;align-items:center;gap:13px;margin-bottom:13px}
+.fraud-score-area{flex:1}
+.fraud-lbl{font-size:11px;color:var(--ink-muted);margin-bottom:5px}
+.fraud-bar-row{display:flex;align-items:center;gap:9px}
+.fbar{flex:1;height:7px;background:#eee;border-radius:4px;overflow:hidden}
+.ffill{height:100%;border-radius:4px;width:0;transition:width 1.2s ease}
+.fscore{font-size:12px;font-weight:800}
+.fraud-checks-right{font-size:11px;color:var(--ink-muted);line-height:1.8;text-align:right}
+
+/* Fraud Checklist Box (Step 3) */
+.fcl-box{background:white;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.fcl-box-hdr{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:var(--surface-muted);border-bottom:1px solid var(--border)}
+.fcl-box-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
+.fcl-summary{font-size:11.5px;font-weight:600;color:var(--ink-muted)}
+.fcl-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.fcl-row{display:flex;align-items:flex-start;gap:9px;padding:9px 14px;border-bottom:1px solid var(--border);border-right:1px solid var(--border)}
+.fcl-row:nth-child(even){border-right:none}
+.fcl-row:nth-last-child(-n+2){border-bottom:none}
+.fcl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.fcl-name{flex:1;font-size:11.5px;color:var(--ink);line-height:1.4}
+.fctag{font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:4px;white-space:nowrap;letter-spacing:.03em;flex-shrink:0;margin-top:1px}
+.tpass{background:#d1fae5;color:#065f46}.twarn{background:#fef3c7;color:#92400e}
+.tdanger{background:#fef2f2;color:#b91c1c}.tunver{background:#f3f4f6;color:#6b7280}
+.dot-pass{background:#10b981}.dot-warn{background:#f59e0b}
+.dot-danger{background:#ef4444}.dot-unver{background:#9ca3af}
+.fcl-row.row-danger{background:#fff8f8}
+.fcl-row.row-warn{background:#fffdf0}
+
+/* Parts table */
+.assess-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.ai-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--brand);background:var(--brand-soft);padding:5px 11px;border-radius:6px}
+.parts-wrap{background:white;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;margin-bottom:12px}
+.ptbl{width:100%;border-collapse:collapse}
+.ptbl th{padding:8px 11px;text-align:left;font-size:10px;font-weight:700;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:.08em;background:var(--surface-muted);border-bottom:1px solid var(--border)}
+.ptbl td{padding:8px 11px;font-size:12.5px;color:var(--ink);border-bottom:1px solid var(--border);vertical-align:middle}
+.ptbl tr:last-child td{border-bottom:none}
+.ptbl tr:hover td{background:#fafbff}
+.ctag{display:inline-block;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:700}
+.cBody{background:#eef2ff;color:#4338ca}.cLabour{background:#f0fdf4;color:#166534}
+.cGlass{background:#eff6ff;color:#1d4ed8}.cLighting{background:#fef9c3;color:#92400e}
+.cSafety{background:#fef2f2;color:#b91c1c}.cOther{background:#f5f3ff;color:#6d28d9}
+.ecell{border:1.5px solid var(--border);border-radius:5px;padding:4px 7px;font-size:12.5px;font-family:inherit;color:var(--ink);background:var(--surface-muted);outline:none;transition:border-color .15s}
+.ecell:focus{border-color:var(--brand);background:white}
+.ecell.wide{width:180px}.ecell.nrw{width:55px}
+.delbtn{width:24px;height:24px;border:none;border-radius:5px;background:none;cursor:pointer;color:var(--ink-subtle);font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.delbtn:hover{background:#fef2f2;color:var(--danger)}
+.rowtot{font-weight:700;font-family:'JetBrains Mono',monospace;font-size:12.5px}
+
+.total-bar{background:linear-gradient(135deg,var(--bg),#1a1f4d);border-radius:var(--radius);padding:13px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.tot-lbl{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.52);margin-bottom:2px}
+.tot-amt{font-size:22px;font-weight:800;color:white;font-family:'JetBrains Mono',monospace;letter-spacing:-.02em}
+.tot-r .trl{font-size:10.5px;color:rgba(255,255,255,.36)}.tot-r .trv{font-size:12px;font-weight:700;color:rgba(255,255,255,.6);font-family:'JetBrains Mono',monospace}
+
+.thr-wrap{background:white;border:1px solid var(--border);border-radius:var(--radius);padding:13px 16px;margin-bottom:18px}
+.thr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.thr-lbl{font-size:12px;font-weight:600;color:var(--ink-muted)}.thr-sts{font-size:12px;font-weight:800}
+.thr-track{height:7px;background:#eee;border-radius:4px;position:relative;overflow:visible}
+.thr-fill{height:100%;border-radius:4px;transition:width .6s ease,background .4s}
+.thr-marker{position:absolute;top:-4px;width:2px;height:15px;background:var(--warn);border-radius:1px}
+.thr-marker::before{content:attr(data-lbl);position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:8.5px;font-weight:800;color:var(--warn);white-space:nowrap}
+.thr-ends{display:flex;justify-content:space-between;margin-top:4px;font-size:9.5px;color:var(--ink-subtle)}
+
+/* Approval */
+.appr-card{background:white;border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;margin-bottom:14px}
+.appr-hero{padding:34px 26px 22px;text-align:center}
+.appr-ico{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 16px}
+.ico-green{background:#d1fae5}.ico-amber{background:#fef3c7}
+.appr-card h3{font-size:19px;font-weight:800;letter-spacing:-.01em;margin-bottom:7px}
+.appr-hero p{font-size:13px;color:var(--ink-muted);max-width:360px;margin:0 auto;line-height:1.65}
+.appr-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;padding:16px 26px;border-top:1px solid var(--border)}
+.ag-lbl{font-size:10px;font-weight:700;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.ag-val{font-size:13px;font-weight:700;color:var(--ink)}
+.email-prev{margin:0 26px 20px;background:var(--surface-muted);border:1px solid var(--border);border-radius:10px;padding:13px 16px}
+.ep-hd{font-size:9.5px;font-weight:800;color:var(--ink-subtle);letter-spacing:.1em;text-transform:uppercase;margin-bottom:9px}
+.ep-row{display:flex;gap:7px;font-size:11.5px;margin-bottom:4px}
+.ep-k{color:var(--ink-subtle);font-weight:600;min-width:36px}.ep-v{color:var(--ink);font-weight:500}
+.ep-body{font-size:11.5px;color:var(--ink-muted);line-height:1.65;margin-top:9px;padding-top:9px;border-top:1px solid var(--border)}
+
+/* AI Panel */
+.ai-panel{background:var(--bg-soft);border-left:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;overflow:hidden}
+.ai-hdr{padding:13px 16px 10px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:8px}
+.ai-ttl{font-size:11.5px;font-weight:800;color:rgba(255,255,255,.88)}
+.ai-live{width:5px;height:5px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite;margin-left:auto}
+.ai-body{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:11px}
+.ai-msg{display:flex;gap:8px;animation:fadeUp .3s ease}
+.ai-ava{width:25px;height:25px;flex-shrink:0;background:linear-gradient(135deg,var(--brand),var(--brand-2));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.ai-bbl{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.075);border-radius:0 9px 9px 9px;padding:9px 11px;flex:1}
+.ai-txt{font-size:12px;color:rgba(255,255,255,.78);line-height:1.55}
+.ai-tm{font-size:9.5px;color:rgba(255,255,255,.26);margin-top:5px}
+.conf-row{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:10.5px;color:rgba(255,255,255,.38)}
+.cpill{padding:2px 6px;border-radius:3px;font-size:10px;font-weight:800}
+.ch{background:rgba(16,185,129,.18);color:#34d399}.cm{background:rgba(245,158,11,.18);color:#fbbf24}.cl{background:rgba(239,68,68,.18);color:#f87171}
+.ai-find{background:rgba(255,255,255,.038);border:1px solid rgba(255,255,255,.065);border-radius:9px;padding:11px 13px}
+.af-hd{font-size:9.5px;font-weight:800;color:rgba(255,255,255,.26);letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px}
+.af-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.af-row:last-child{border-bottom:none}
+.af-n{font-size:11.5px;color:rgba(255,255,255,.62)}.af-v{font-size:11.5px;font-weight:700}
+.vok{color:#34d399}.vwarn{color:#fbbf24}.vdgr{color:#f87171}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="28" height="28" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7,93 L7,46 A22,22 0 0,1 50,46 L50,93 Q50,97 46,97 L11,97 Q7,97 7,93Z" fill="#22D49A"/>
+        <path d="M93,93 L93,46 A22,22 0 0,0 50,46 L50,93 Q50,97 54,97 L89,97 Q93,97 93,93Z" fill="#22D49A"/>
+      </svg>
+    </div>
+    Azentio
+  </div>
+  <div class="nav-div"></div>
+  <div class="breadcrumb"><span>Claims</span><span>›</span><span>Motor</span><span>›</span><span class="cur">New Claim</span></div>
+  <div class="nav-sp"></div>
+  <div class="claim-chip">CLM-2026-00847</div>
+  <div class="status-chip">In Progress</div>
+  <div class="avatar">PD</div>
+</nav>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="claim-card">
+    <div class="cc-lbl">Claim Reference</div><div class="cc-val mono">CLM-2026-00847</div>
+    <div class="cc-lbl">Policy Number</div><div class="cc-val mono">POL-2024-DXB-8542</div>
+    <div class="cc-hr"></div>
+    <div class="cc-lbl">Policyholder</div><div class="cc-val">Mohammed Al Rashidi</div>
+    <div class="cc-lbl">Vehicle</div><div class="cc-val">Toyota Camry 2022</div>
+    <div class="auth-pill"><div class="auth-lbl">Auth. Threshold</div><div class="auth-val">AED 3,000</div></div>
+  </div>
+  <div class="step-nav">
+    <div class="snav-head">Claim Workflow</div>
+    <div class="sitem active" id="nav-1"><div class="snum" id="sn1">1</div><div><div class="stitle">Vehicle Photos</div><div class="ssub">Upload &amp; OCR extraction</div></div></div>
+    <div class="sconn"></div>
+    <div class="sitem" id="nav-2"><div class="snum" id="sn2">2</div><div><div class="stitle">Confirm &amp; Verify</div><div class="ssub">Details, docs &amp; fraud check</div></div></div>
+    <div class="sconn"></div>
+    <div class="sitem" id="nav-3"><div class="snum" id="sn3">3</div><div><div class="stitle">Damage Assessment</div><div class="ssub">AI analysis &amp; estimation</div></div></div>
+    <div class="sconn"></div>
+    <div class="sitem" id="nav-4"><div class="snum" id="sn4">4</div><div><div class="stitle">Approval</div><div class="ssub">Auto or manual routing</div></div></div>
+  </div>
+</aside>
+
+<!-- CANVAS -->
+<main class="canvas" id="canvas">
+
+<!-- STEP 1 -->
+<div class="sscr active" id="step-1">
+  <div class="chdr">
+    <div class="sbadge">📸 Step 1 of 4</div>
+    <h2>Upload Vehicle Photos</h2>
+    <p>Upload all four angles. AI will extract vehicle details via OCR automatically.</p>
+  </div>
+  <div class="cbody" style="flex:1">
+    <div class="ibanner">ℹ️ Ensure the number plate is clearly visible in the front photo. All four angles are required for damage detection.</div>
+    <div class="photo-grid">
+
+      <!-- FRONT -->
+      <div class="pzone" id="zone-front" onclick="simUp('front')">
+        <div class="zcar">🚗</div>
+        <div class="zico">⬆️</div><div class="zlbl">Front View</div><div class="zsub">Number plate must be visible</div>
+        <div class="zthumb" id="th-front">
+          <svg viewBox="0 0 280 170" xmlns="http://www.w3.org/2000/svg" style="width:90%;height:90%">
+            <ellipse cx="140" cy="167" rx="115" ry="4" fill="rgba(0,0,0,.08)"/>
+            <path d="M15,152 L15,98 Q55,60 140,55 Q225,60 265,98 L265,152Z" fill="#f2f2f2"/>
+            <path d="M65,98 Q76,52 140,42 Q204,52 215,98Z" fill="#e9e9e9"/>
+            <path d="M72,96 Q83,56 140,46 Q197,56 208,96Z" fill="#1a1a28" opacity=".83"/>
+            <path d="M16,98 L64,98 L64,118 L16,113Z" fill="#e0e0e0"/>
+            <path d="M20,101 L60,101 L60,115 L20,110Z" fill="white" opacity=".45"/>
+            <path d="M264,98 L216,98 L216,118 L264,113Z" fill="#e0e0e0"/>
+            <path d="M260,101 L220,101 L220,115 L260,110Z" fill="white" opacity=".45"/>
+            <rect x="90" y="118" width="100" height="26" rx="4" fill="#111"/>
+            <line x1="93" y1="128" x2="187" y2="128" stroke="#2a2a2a" stroke-width="2.5"/>
+            <line x1="93" y1="137" x2="187" y2="137" stroke="#2a2a2a" stroke-width="2.5"/>
+            <line x1="140" y1="118" x2="140" y2="144" stroke="#2a2a2a" stroke-width="1.5"/>
+            <rect x="108" y="144" width="64" height="12" rx="2" fill="#eee" stroke="#ccc" stroke-width=".8"/>
+            <path d="M14,150 Q14,162 24,164 L256,164 Q266,162 266,150Z" fill="#d5d5d5"/>
+            <ellipse cx="40" cy="158" rx="14" ry="5" fill="#c5c5c5"/>
+            <ellipse cx="240" cy="158" rx="14" ry="5" fill="#c5c5c5"/>
+            <path d="M15,91 L4,95 L4,102 L15,100Z" fill="#ddd"/>
+            <path d="M265,91 L276,95 L276,102 L265,100Z" fill="#ddd"/>
+            <ellipse cx="57" cy="164" rx="23" ry="7" fill="#151515" opacity=".4"/>
+            <ellipse cx="223" cy="164" rx="23" ry="7" fill="#151515" opacity=".4"/>
+          </svg>
+        </div>
+        <div class="zcheck">✓</div>
+      </div>
+
+      <!-- REAR -->
+      <div class="pzone" id="zone-back" onclick="simUp('back')">
+        <div class="zcar">🚗</div>
+        <div class="zico">⬇️</div><div class="zlbl">Rear View</div><div class="zsub">Show rear plate + damage</div>
+        <div class="zthumb" id="th-back">
+          <svg viewBox="0 0 280 170" xmlns="http://www.w3.org/2000/svg" style="width:90%;height:90%">
+            <ellipse cx="140" cy="167" rx="115" ry="4" fill="rgba(0,0,0,.08)"/>
+            <path d="M15,152 L15,98 Q55,60 140,55 Q225,60 265,98 L265,152Z" fill="#f2f2f2"/>
+            <path d="M65,98 Q76,52 140,42 Q204,52 215,98Z" fill="#e9e9e9"/>
+            <path d="M76,95 Q87,60 140,48 Q193,60 204,95Z" fill="#1a1a28" opacity=".78"/>
+            <path d="M66,98 L214,98 L218,106 L62,106Z" fill="#e0e0e0"/>
+            <rect x="64" y="106" width="152" height="3" rx="1" fill="#aaa"/>
+            <path d="M17,98 L65,98 L65,124 L17,119Z" fill="#b81c00" opacity=".92"/>
+            <path d="M21,101 L62,101 L62,121 L21,116Z" fill="#ff4400" opacity=".32"/>
+            <path d="M263,98 L215,98 L215,124 L263,119Z" fill="#b81c00" opacity=".92"/>
+            <path d="M259,101 L218,101 L218,121 L259,116Z" fill="#ff4400" opacity=".32"/>
+            <rect x="108" y="132" width="64" height="12" rx="2" fill="#eee" stroke="#ccc" stroke-width=".8"/>
+            <path d="M14,148 Q14,161 24,163 L256,163 Q266,161 266,148Z" fill="#d5d5d5"/>
+            <ellipse cx="52" cy="159" rx="9" ry="4" fill="#444"/>
+            <ellipse cx="52" cy="159" rx="6" ry="2.5" fill="#222"/>
+            <ellipse cx="228" cy="159" rx="9" ry="4" fill="#444"/>
+            <ellipse cx="228" cy="159" rx="6" ry="2.5" fill="#222"/>
+            <path d="M15,91 L4,95 L4,102 L15,100Z" fill="#ddd"/>
+            <path d="M265,91 L276,95 L276,102 L265,100Z" fill="#ddd"/>
+            <ellipse cx="57" cy="163" rx="23" ry="7" fill="#151515" opacity=".4"/>
+            <ellipse cx="223" cy="163" rx="23" ry="7" fill="#151515" opacity=".4"/>
+          </svg>
+        </div>
+        <div class="zcheck">✓</div>
+      </div>
+
+      <!-- LEFT SIDE -->
+      <div class="pzone" id="zone-left" onclick="simUp('left')">
+        <div class="zcar">🚗</div>
+        <div class="zico">◀️</div><div class="zlbl">Left Side</div><div class="zsub">Full side profile</div>
+        <div class="zthumb" id="th-left">
+          <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg" style="width:95%;height:95%">
+            <ellipse cx="200" cy="212" rx="170" ry="5" fill="rgba(0,0,0,.09)"/>
+            <path d="M28,188 L28,108 Q28,93 42,86 L338,86 Q366,90 374,112 L374,188Z" fill="#f2f2f2"/>
+            <path d="M74,86 Q80,40 102,34 L292,34 Q322,38 338,60 L362,86Z" fill="#eaeaea"/>
+            <path d="M84,86 Q90,44 108,38 L288,38 Q312,42 330,64 L352,86Z" fill="#1a1a28" opacity=".82"/>
+            <path d="M80,86 Q88,52 106,38 L82,86Z" fill="#1a1a28" opacity=".55"/>
+            <rect x="202" y="40" width="8" height="46" fill="#1a1a28" opacity=".5"/>
+            <rect x="148" y="40" width="6" height="46" fill="#1a1a28" opacity=".28"/>
+            <rect x="262" y="40" width="6" height="46" fill="#1a1a28" opacity=".28"/>
+            <path d="M26,92 L26,168 L72,168 L78,108 L78,86 L40,86Z" fill="#e4e4e4"/>
+            <path d="M28,93 L74,93 L74,120 L28,113Z" fill="#d2d2d2" opacity=".8"/>
+            <path d="M32,96 L70,96 L70,117 L32,110Z" fill="white" opacity=".38"/>
+            <path d="M328,86 L370,86 L374,148 L328,156Z" fill="#aa1800" opacity=".9"/>
+            <path d="M332,90 L368,90 L371,144 L332,151Z" fill="#ff3300" opacity=".28"/>
+            <line x1="198" y1="88" x2="198" y2="186" stroke="#e0e0e0" stroke-width="2"/>
+            <line x1="138" y1="88" x2="138" y2="186" stroke="#e0e0e0" stroke-width="1.5"/>
+            <rect x="164" y="133" width="22" height="5" rx="2" fill="#bbb"/>
+            <rect x="220" y="133" width="22" height="5" rx="2" fill="#bbb"/>
+            <path d="M22,178 L22,196 Q22,202 32,204 L80,204 L80,180Z" fill="#d0d0d0"/>
+            <path d="M318,180 L318,204 L368,204 Q378,202 378,196 L378,178Z" fill="#d0d0d0"/>
+            <path d="M30,172 L370,172 L370,176 L30,176Z" fill="#c0c0c0"/>
+            <rect x="106" y="26" width="184" height="5" rx="2" fill="#bbb"/>
+            <circle cx="88" cy="200" r="28" fill="#1a1a1a"/><circle cx="88" cy="200" r="19" fill="#4a4a4a"/><circle cx="88" cy="200" r="12" fill="#888"/><circle cx="88" cy="200" r="5" fill="#aaa"/>
+            <circle cx="312" cy="200" r="28" fill="#1a1a1a"/><circle cx="312" cy="200" r="19" fill="#4a4a4a"/><circle cx="312" cy="200" r="12" fill="#888"/><circle cx="312" cy="200" r="5" fill="#aaa"/>
+            <path d="M26,110 L13,114 L13,123 L26,121Z" fill="#ddd"/>
+          </svg>
+        </div>
+        <div class="zcheck">✓</div>
+      </div>
+
+      <!-- RIGHT SIDE (mirrored) -->
+      <div class="pzone" id="zone-right" onclick="simUp('right')">
+        <div class="zcar">🚗</div>
+        <div class="zico">▶️</div><div class="zlbl">Right Side</div><div class="zsub">Full side profile</div>
+        <div class="zthumb" id="th-right">
+          <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg" style="width:95%;height:95%;transform:scaleX(-1)">
+            <ellipse cx="200" cy="212" rx="170" ry="5" fill="rgba(0,0,0,.09)"/>
+            <path d="M28,188 L28,108 Q28,93 42,86 L338,86 Q366,90 374,112 L374,188Z" fill="#f2f2f2"/>
+            <path d="M74,86 Q80,40 102,34 L292,34 Q322,38 338,60 L362,86Z" fill="#eaeaea"/>
+            <path d="M84,86 Q90,44 108,38 L288,38 Q312,42 330,64 L352,86Z" fill="#1a1a28" opacity=".82"/>
+            <path d="M80,86 Q88,52 106,38 L82,86Z" fill="#1a1a28" opacity=".55"/>
+            <rect x="202" y="40" width="8" height="46" fill="#1a1a28" opacity=".5"/>
+            <rect x="148" y="40" width="6" height="46" fill="#1a1a28" opacity=".28"/>
+            <rect x="262" y="40" width="6" height="46" fill="#1a1a28" opacity=".28"/>
+            <path d="M26,92 L26,168 L72,168 L78,108 L78,86 L40,86Z" fill="#e4e4e4"/>
+            <path d="M28,93 L74,93 L74,120 L28,113Z" fill="#d2d2d2" opacity=".8"/>
+            <path d="M32,96 L70,96 L70,117 L32,110Z" fill="white" opacity=".38"/>
+            <path d="M328,86 L370,86 L374,148 L328,156Z" fill="#aa1800" opacity=".9"/>
+            <path d="M332,90 L368,90 L371,144 L332,151Z" fill="#ff3300" opacity=".28"/>
+            <line x1="198" y1="88" x2="198" y2="186" stroke="#e0e0e0" stroke-width="2"/>
+            <line x1="138" y1="88" x2="138" y2="186" stroke="#e0e0e0" stroke-width="1.5"/>
+            <rect x="164" y="133" width="22" height="5" rx="2" fill="#bbb"/>
+            <rect x="220" y="133" width="22" height="5" rx="2" fill="#bbb"/>
+            <path d="M22,178 L22,196 Q22,202 32,204 L80,204 L80,180Z" fill="#d0d0d0"/>
+            <path d="M318,180 L318,204 L368,204 Q378,202 378,196 L378,178Z" fill="#d0d0d0"/>
+            <path d="M30,172 L370,172 L370,176 L30,176Z" fill="#c0c0c0"/>
+            <rect x="106" y="26" width="184" height="5" rx="2" fill="#bbb"/>
+            <circle cx="88" cy="200" r="28" fill="#1a1a1a"/><circle cx="88" cy="200" r="19" fill="#4a4a4a"/><circle cx="88" cy="200" r="12" fill="#888"/><circle cx="88" cy="200" r="5" fill="#aaa"/>
+            <circle cx="312" cy="200" r="28" fill="#1a1a1a"/><circle cx="312" cy="200" r="19" fill="#4a4a4a"/><circle cx="312" cy="200" r="12" fill="#888"/><circle cx="312" cy="200" r="5" fill="#aaa"/>
+            <path d="M26,110 L13,114 L13,123 L26,121Z" fill="#ddd"/>
+          </svg>
+        </div>
+        <div class="zcheck">✓</div>
+      </div>
+
+    </div><!-- /photo-grid -->
+    <div class="upbar-wrap" id="upbar-wrap">
+      <div class="upbar-head"><span>Photos Uploaded</span><span class="upbar-cnt" id="ucnt">0 / 4</span></div>
+      <div class="uptrack"><div class="upfill" id="upfill"></div></div>
+    </div>
+  </div>
+  <div class="cfooter">
+    <div style="font-size:12.5px;color:var(--ink-muted)" id="s1hint">Click each photo zone to simulate upload</div>
+    <button class="btn btn-pri hidden" id="btn-ocr" onclick="runOCR()">🔍 Run OCR Analysis</button>
+  </div>
+</div>
+
+<!-- STEP 2: Confirm + Docs + Fraud -->
+<div class="sscr" id="step-2">
+  <div class="chdr">
+    <div class="sbadge">✅ Step 2 of 4</div>
+    <h2>Confirm Details &amp; Verify</h2>
+    <p>Review extracted details, upload supporting documents, then run fraud verification.</p>
+  </div>
+  <div class="cbody" style="flex:1">
+
+    <!-- OCR -->
+    <div class="ocr-panel">
+      <div class="ocr-hdr">
+        <span style="font-size:14px">🔍</span>
+        <h3>OCR Extraction Results</h3>
+        <div class="ocr-ok"><div class="ocr-dot"></div>97% Confidence</div>
+      </div>
+      <div class="ocr-body" id="ocr-body"></div>
+    </div>
+
+    <!-- Supporting Docs -->
+    <div class="sec-divider"><div class="sdline"></div><div class="sdlabel">Supporting Documents</div><div class="sdline"></div></div>
+    <div class="doc-grid">
+      <div class="dzone" id="doc-police" onclick="simDoc('police')">
+        <div class="dico">🚔</div><div class="dname">Police Report</div>
+        <div class="dsub">Accident / incident report<br>PDF or image accepted</div>
+        <div class="dtag">✓ POL_RPT_CLM847.pdf</div>
+      </div>
+      <div class="dzone" id="doc-vin" onclick="simDoc('vin')">
+        <div class="dico">🔢</div><div class="dname">VIN Plate Photo</div>
+        <div class="dsub">Dashboard VIN sticker<br>Used for fraud detection</div>
+        <div class="dtag">✓ VIN_PLATE_847.jpg</div>
+      </div>
+    </div>
+
+    <div class="frow">
+      <div class="fg"><label>Incident Location</label><input type="text" value="Al Khail Road, Dubai — Near Al Quoz Interchange"/></div>
+      <div class="fg"><label>Odometer Reading (km)</label><input type="text" value="38,420"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Date of Incident</label><input type="date" value="2026-04-27"/></div>
+      <div class="fg"><label>Incident Type</label>
+        <select><option>Frontal Collision</option><option>Rear Collision</option><option>Side Impact</option><option>Hit &amp; Run</option><option>Natural Damage</option></select>
+      </div>
+    </div>
+
+    <!-- Fraud section (revealed after check) -->
+    <div class="fraud-wrap" id="fraud-wrap">
+      <div class="fraud-top">
+        <div style="font-size:24px">🛡️</div>
+        <div class="fraud-score-area">
+          <div class="fraud-lbl">AI Fraud Risk Score</div>
+          <div class="fraud-bar-row">
+            <div class="fbar"><div class="ffill" id="ffill" style="background:var(--accent)"></div></div>
+            <span class="fscore" id="fscore-txt" style="color:var(--accent)">18% — Low Risk</span>
+          </div>
+        </div>
+        <div class="fraud-checks-right">VIN match: ✅<br>Odometer: ✅<br>Incident date: ✅</div>
+      </div>
+
+    </div>
+
+  </div>
+  <div class="cfooter">
+    <button class="btn btn-sec" onclick="goStep(1)">← Back</button>
+    <button class="btn btn-pri" id="btn-verify" onclick="runFraud()">🔎 Run Verification &amp; Fraud Check</button>
+  </div>
+</div>
+
+<!-- STEP 3: Damage Assessment -->
+<div class="sscr" id="step-3">
+  <div class="chdr">
+    <div class="sbadge">🤖 Step 3 of 4</div>
+    <h2>AI Damage Assessment</h2>
+    <p>Review AI-detected damage. Edit prices, quantities, add or remove parts as needed.</p>
+  </div>
+  <div class="cbody" style="flex:1">
+    <div class="assess-top">
+      <div class="ai-badge">✨ AI detected 9 damaged components</div>
+      <button class="btn-sm" onclick="addPart()">＋ Add Part</button>
+    </div>
+    <div class="parts-wrap">
+      <table class="ptbl">
+        <thead><tr><th>Component / Part</th><th>Category</th><th>Action</th><th>Qty</th><th>Unit Price (AED)</th><th>Total (AED)</th><th></th></tr></thead>
+        <tbody id="ptbody"></tbody>
+      </table>
+    </div>
+    <div class="total-bar">
+      <div><div class="tot-lbl">Total Estimate</div><div class="tot-amt" id="tot-disp">AED 0</div></div>
+      <div class="tot-r"><div class="trl">Authorization Threshold</div><div class="trv">AED 3,000</div></div>
+    </div>
+    <div class="thr-wrap">
+      <div class="thr-top"><span class="thr-lbl">Estimate vs. Threshold</span><span class="thr-sts" id="thr-sts"></span></div>
+      <div class="thr-track">
+        <div class="thr-fill" id="thr-fill"></div>
+        <div class="thr-marker" data-lbl="AED 3,000" style="left:25%"></div>
+      </div>
+      <div class="thr-ends"><span>AED 0</span><span>AED 12,000</span></div>
+    </div>
+
+    <!-- Fraud Rule Checklist Box -->
+    <div class="fcl-box">
+      <div class="fcl-box-hdr">
+        <div class="fcl-box-title">
+          <span style="font-size:15px">🛡️</span>
+          Fraud Rule Checklist
+        </div>
+        <div class="fcl-summary" id="fcl-summary"></div>
+      </div>
+      <div class="fcl-grid" id="fcl-grid"></div>
+    </div>
+
+  </div>
+  <div class="cfooter">
+    <button class="btn btn-sec" onclick="goStep(2)">← Back</button>
+    <button class="btn btn-pri" onclick="routeApproval()">Submit Estimate →</button>
+  </div>
+</div>
+
+<!-- STEP 4: Approval -->
+<div class="sscr" id="step-4">
+  <div class="chdr">
+    <div class="sbadge" id="s4badge">🎯 Step 4 of 4</div>
+    <h2 id="s4title">Processing…</h2>
+    <p id="s4desc">Evaluating against authorization threshold.</p>
+  </div>
+  <div class="cbody" style="flex:1">
+    <div id="scr-auto" class="hidden">
+      <div class="appr-card">
+        <div class="appr-hero">
+          <div class="appr-ico ico-green">✅</div>
+          <h3 style="color:#065f46">Claim Auto-Approved</h3>
+          <p>The estimate of <strong id="auto-est"></strong> is within the AED 3,000 authorization threshold. Repair authorization has been issued automatically.</p>
+        </div>
+        <div class="appr-grid">
+          <div><div class="ag-lbl">Claim ID</div><div class="ag-val">CLM-2026-00847</div></div>
+          <div><div class="ag-lbl">Approved Amount</div><div class="ag-val" id="auto-amt" style="color:var(--accent)"></div></div>
+          <div><div class="ag-lbl">Approval Time</div><div class="ag-val">Instant</div></div>
+          <div><div class="ag-lbl">Policy</div><div class="ag-val">POL-2024-DXB-8542</div></div>
+          <div><div class="ag-lbl">Approved By</div><div class="ag-val">System (AI Auto)</div></div>
+          <div><div class="ag-lbl">Next Step</div><div class="ag-val">Repair Auth. Issued</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="scr-manual" class="hidden">
+      <div class="appr-card">
+        <div class="appr-hero">
+          <div class="appr-ico ico-amber">📧</div>
+          <h3 style="color:#92400e">Approval Required — Email Sent</h3>
+          <p>The estimate of <strong id="man-est"></strong> exceeds the AED 3,000 threshold by <strong id="man-exc"></strong>. Approval request sent to Claims Manager.</p>
+        </div>
+        <div class="appr-grid">
+          <div><div class="ag-lbl">Claim ID</div><div class="ag-val">CLM-2026-00847</div></div>
+          <div><div class="ag-lbl">Estimate</div><div class="ag-val" id="man-amt" style="color:var(--warn)"></div></div>
+          <div><div class="ag-lbl">Over Threshold</div><div class="ag-val" id="man-over" style="color:var(--danger)"></div></div>
+          <div><div class="ag-lbl">Sent To</div><div class="ag-val">Ahmed Al Mansoori</div></div>
+          <div><div class="ag-lbl">Title</div><div class="ag-val">Claims Manager</div></div>
+          <div><div class="ag-lbl">SLA</div><div class="ag-val">24 hours</div></div>
+        </div>
+        <div class="email-prev">
+          <div class="ep-hd">📨 Approval Email Preview</div>
+          <div class="ep-row"><span class="ep-k">To:</span><span class="ep-v">ahmed.mansoori@azentio.com</span></div>
+          <div class="ep-row"><span class="ep-k">CC:</span><span class="ep-v">claims.ops@azentio.com</span></div>
+          <div class="ep-row"><span class="ep-k">Subj:</span><span class="ep-v">[APPROVAL REQUIRED] Motor Claim CLM-2026-00847 — <span id="email-amt"></span></span></div>
+          <div class="ep-body">Dear Ahmed,<br><br>A motor insurance claim requires your authorization. The estimated repair cost exceeds the auto-approval threshold of AED 3,000.<br><br><strong>Claim:</strong> CLM-2026-00847 &nbsp;|&nbsp; <strong>Vehicle:</strong> Toyota Camry 2022 – DXB-15842<br><strong>Estimate:</strong> <span id="email-est"></span> &nbsp;|&nbsp; <strong>Threshold:</strong> AED 3,000 &nbsp;|&nbsp; <strong>Excess:</strong> <span id="email-exc" style="color:var(--danger);font-weight:700"></span><br><br>Please review and approve or decline within 24 hours via the AZIC Claims Portal.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cfooter">
+    <button class="btn btn-sec" onclick="goStep(3)">← Revise Estimate</button>
+    <button class="btn btn-ok" onclick="resetAll()">＋ Start New Claim</button>
+  </div>
+</div>
+
+</main><!-- /canvas -->
+
+<!-- AI PANEL -->
+<aside class="ai-panel">
+  <div class="ai-hdr"><span style="font-size:14px">✨</span><div class="ai-ttl">AI Reasoning</div><div class="ai-live"></div></div>
+  <div class="ai-body" id="ai-body"></div>
+</aside>
+
+</div><!-- /app-shell -->
+
+<script>
+const THR = 3000;
+let photos = {front:false,back:false,left:false,right:false};
+let docs = {police:false,vin:false};
+let fraudDone = false;
+
+const OCR_DATA = [
+  {lbl:'Make',val:'Toyota'},{lbl:'Model',val:'Camry 2.5 Hybrid'},{lbl:'Year',val:'2022'},
+  {lbl:'Colour',val:'White Pearl'},{lbl:'Owner Name',val:'Mohammed Khalid Al Rashidi',s2:true},
+  {lbl:'Vehicle Number',val:'DXB-15842'},{lbl:'Chassis Number',val:'JTDBU4EE8CJ038421',s2:true},
+  {lbl:'Registration No.',val:'LIC-2022-DXB-85421'},{lbl:'Reg. Date',val:'15/03/2022'},{lbl:'Expiry Date',val:'14/03/2026'}
+];
+
+const FRAUD_RULES = [
+  {name:'Claim shortly after policy inception',status:'danger',tag:'HIGH RISK'},
+  {name:'Policy chassis / engine number matching',status:'pass',tag:'PASS'},
+  {name:'Policy car RC book matching',status:'pass',tag:'PASS'},
+  {name:'Risk car colour matching',status:'pass',tag:'PASS'},
+  {name:'Same vehicle — multiple claims across insurers',status:'pass',tag:'CLEAR'},
+  {name:'No repeated claims for same damage area',status:'pass',tag:'CLEAR'},
+  {name:'Accident location vs. telematics / GPS data',status:'warn',tag:'UNVERIFIED'},
+  {name:'Inflated repair estimates vs. garage benchmarks',status:'pass',tag:'WITHIN RANGE'},
+  {name:'Suspicious garage pattern (same car, far location)',status:'pass',tag:'CLEAR'},
+  {name:'Claim ratio — same vehicle',status:'pass',tag:'CLEAR'},
+  {name:'Accident image tampering detection',status:'pass',tag:'NO TAMPERING'},
+  {name:'Total loss declared — vehicle reappears',status:'pass',tag:'CLEAR'},
+  {name:'Driver details inconsistency',status:'pass',tag:'MATCH'},
+];
+
+let parts = [
+  {id:1,part:'Front Bumper Assembly',cat:'Body',action:'Replace',qty:1,price:920},
+  {id:2,part:'Right Headlight Unit',cat:'Lighting',action:'Replace',qty:1,price:580},
+  {id:3,part:'Right Front Fender',cat:'Body',action:'Replace',qty:1,price:740},
+  {id:4,part:'Hood / Bonnet Panel',cat:'Body',action:'Replace',qty:1,price:1050},
+  {id:5,part:'Radiator Grille',cat:'Body',action:'Replace',qty:1,price:260},
+  {id:6,part:'Windshield Glass',cat:'Glass',action:'Replace',qty:1,price:880},
+  {id:7,part:'Airbag Module (Driver)',cat:'Safety',action:'Replace',qty:1,price:1200},
+  {id:8,part:'Labour – Mechanical',cat:'Labour',action:'Service',qty:5,price:150},
+  {id:9,part:'Labour – Body & Paint',cat:'Labour',action:'Service',qty:6,price:120},
+];
+let nid = 10;
+
+const AI = {
+  1:[{t:"Ready to begin. Upload photos from all four angles — front, rear, left, and right. Ensure the front plate is clearly visible.",c:null}],
+  2:[
+    {t:"OCR extraction complete at 97% confidence. Vehicle identified as a 2022 Toyota Camry. VIN and chassis cross-checked against policy records — confirmed match.",c:'h'},
+    {t:"Registration valid until 14/03/2026, covering the incident date. No policy discrepancies detected. All fields are editable.",c:'h'},
+    {t:"Upload the police report and VIN plate photo, then run fraud verification to proceed.",c:null}
+  ],
+  '2f':[
+    {t:"Fraud analysis complete. VIN plate matches OCR extraction. Odometer of 38,420 km is consistent with a 2022-registered vehicle.",c:'h'},
+    {t:"⚠️ One flag detected: policy was incepted recently (new policy fraud trigger). This alone raises the score slightly but does not indicate fraud.",c:'m'},
+    {t:"Overall fraud risk: 18% — Low. Safe to proceed to damage assessment.",c:'h'}
+  ],
+  3:[
+    {t:"Computer vision analysis across all four angles complete. 9 components detected — 7 replacements, 2 service items.",c:'h'},
+    {t:"Primary impact zone is front-right. Airbag deployment is consistent with a high-impact frontal collision matching the declared incident type.",c:'m'},
+    {t:"Prices are based on UAE authorised Toyota service centre rates. Edit any field, add or remove parts freely.",c:null}
+  ],
+  4:[{t:"Claim estimate submitted. Evaluating against the AED 3,000 authorization threshold…",c:null}]
+};
+
+function aiMsg(key){
+  const msgs = AI[key]; if(!msgs) return;
+  const body = document.getElementById('ai-body');
+  body.innerHTML='';
+  msgs.forEach((m,i)=>{
+    setTimeout(()=>{
+      const d=document.createElement('div'); d.className='ai-msg';
+      const cpill = m.c ? `<div class="conf-row"><span class="cpill c${m.c}">${m.c==='h'?'97%':m.c==='m'?'82%':'65%'}</span> confidence</div>` : '';
+      d.innerHTML=`<div class="ai-ava">✨</div><div class="ai-bbl"><div class="ai-txt">${m.t}</div>${cpill}<div class="ai-tm">Just now</div></div>`;
+      body.appendChild(d); body.scrollTop=body.scrollHeight;
+    }, i*480);
+  });
+}
+function aiAppend(txt){
+  const body=document.getElementById('ai-body');
+  const d=document.createElement('div'); d.className='ai-msg';
+  d.innerHTML=`<div class="ai-ava">✨</div><div class="ai-bbl"><div class="ai-txt">${txt}</div><div class="ai-tm">Just now</div></div>`;
+  body.appendChild(d); body.scrollTop=body.scrollHeight;
+}
+function aiFind(html){
+  const body=document.getElementById('ai-body');
+  const d=document.createElement('div'); d.className='ai-find';
+  d.innerHTML=html; body.appendChild(d); body.scrollTop=body.scrollHeight;
+}
+
+function updateNav(s){
+  for(let i=1;i<=4;i++){
+    const item=document.getElementById(`nav-${i}`);
+    const num=document.getElementById(`sn${i}`);
+    item.classList.remove('active','done');
+    if(i<s){item.classList.add('done');num.textContent='✓';}
+    else if(i===s){item.classList.add('active');num.textContent=i;}
+    else{num.textContent=i;}
+  }
+}
+
+function goStep(s){
+  document.querySelectorAll('.sscr').forEach(x=>x.classList.remove('active'));
+  document.getElementById(`step-${s}`).classList.add('active');
+  document.getElementById('canvas').scrollTop=0;
+  updateNav(s);
+  aiMsg(s);
+  if(s===3){renderParts();updateTotal();renderFraudChecklist();}
+}
+
+/* Step 1 */
+function simUp(side){
+  if(photos[side]) return;
+  photos[side]=true;
+  document.getElementById(`zone-${side}`).classList.add('up');
+  const cnt=Object.values(photos).filter(Boolean).length;
+  const w=document.getElementById('upbar-wrap'); w.style.display='block';
+  document.getElementById('ucnt').textContent=`${cnt} / 4`;
+  document.getElementById('upfill').style.width=`${cnt*25}%`;
+  if(cnt===4){
+    document.getElementById('s1hint').textContent='All 4 photos uploaded ✓';
+    document.getElementById('btn-ocr').classList.remove('hidden');
+    setTimeout(()=>aiAppend("All 4 photos received. Ready to run OCR analysis."),300);
+  } else {
+    document.getElementById('s1hint').textContent=`${cnt} of 4 photos uploaded`;
+  }
+}
+function runOCR(){
+  const btn=document.getElementById('btn-ocr');
+  btn.disabled=true; btn.textContent='⏳ Scanning…';
+  aiAppend("Processing images through OCR engine. Extracting vehicle details…");
+  setTimeout(()=>{goStep(2);renderOCR();},1800);
+}
+
+/* Step 2 */
+function renderOCR(){
+  const body=document.getElementById('ocr-body'); body.innerHTML='';
+  OCR_DATA.forEach((f,i)=>{
+    const d=document.createElement('div');
+    d.className='ofield'+(f.s2?' s2':'');
+    d.innerHTML=`<label>${f.lbl}</label><div class="oskel"></div>`;
+    body.appendChild(d);
+    setTimeout(()=>{ d.innerHTML=`<label>${f.lbl}</label><input type="text" value="${f.val}"/>`; },300+i*120);
+  });
+}
+function simDoc(t){
+  if(docs[t]) return; docs[t]=true;
+  document.getElementById(`doc-${t}`).classList.add('up');
+}
+function renderFraudChecklist(){
+  const grid=document.getElementById('fcl-grid');
+  if(!grid) return;
+  grid.innerHTML='';
+  let passCount=0, warnCount=0, dangerCount=0;
+  FRAUD_RULES.forEach(r=>{
+    const row=document.createElement('div');
+    const rowCls = r.status==='danger'?'row-danger':r.status==='warn'?'row-warn':'';
+    row.className=`fcl-row ${rowCls}`;
+    const tagCls = r.status==='pass'?'tpass':r.status==='warn'?'twarn':r.status==='danger'?'tdanger':'tunver';
+    const dotCls = r.status==='pass'?'dot-pass':r.status==='warn'?'dot-warn':r.status==='danger'?'dot-danger':'dot-unver';
+    row.innerHTML=`<div class="fcl-dot ${dotCls}"></div><div class="fcl-name">${r.name}</div><span class="fctag ${tagCls}">${r.tag}</span>`;
+    grid.appendChild(row);
+    if(r.status==='pass') passCount++;
+    else if(r.status==='warn') warnCount++;
+    else if(r.status==='danger') dangerCount++;
+  });
+  const summary=document.getElementById('fcl-summary');
+  if(summary){
+    const parts=[];
+    if(passCount) parts.push(`<span style="color:var(--accent);font-weight:700">${passCount} Clear</span>`);
+    if(warnCount) parts.push(`<span style="color:var(--warn);font-weight:700">${warnCount} Unverified</span>`);
+    if(dangerCount) parts.push(`<span style="color:var(--danger);font-weight:700">${dangerCount} High Risk</span>`);
+    summary.innerHTML=parts.join(' &nbsp;·&nbsp; ');
+  }
+}
+function runFraud(){
+  const btn=document.getElementById('btn-verify');
+  btn.disabled=true; btn.textContent='⏳ Running verification…';
+  aiAppend("Cross-referencing VIN plate against OCR extraction and screening fraud indicators…");
+  setTimeout(()=>{
+    const fw=document.getElementById('fraud-wrap'); fw.classList.add('show');
+    setTimeout(()=>{ document.getElementById('ffill').style.width='18%'; },100);
+    renderFraudChecklist();
+    aiMsg('2f');
+    fraudDone=true;
+    btn.disabled=false;
+    btn.textContent='Proceed to Damage Assessment →';
+    btn.onclick=()=>goStep(3);
+  },2200);
+}
+
+/* Step 3 */
+function calcTot(){ return parts.reduce((s,p)=>s+(p.qty*p.price),0); }
+function updateTotal(){
+  const tot=calcTot(); const MAX=12000;
+  document.getElementById('tot-disp').textContent=`AED ${tot.toLocaleString()}`;
+  const pct=Math.min((tot/MAX)*100,100);
+  const fill=document.getElementById('thr-fill');
+  fill.style.width=pct+'%';
+  fill.style.background=tot>THR?'var(--danger)':'var(--accent)';
+  const sts=document.getElementById('thr-sts');
+  if(tot>THR){
+    sts.textContent=`⚠️ AED ${(tot-THR).toLocaleString()} over threshold`;
+    sts.style.color='var(--danger)';
+  } else {
+    sts.textContent=`✓ AED ${(THR-tot).toLocaleString()} within threshold`;
+    sts.style.color='var(--accent)';
+  }
+}
+function renderParts(){
+  const tb=document.getElementById('ptbody'); tb.innerHTML='';
+  parts.forEach(p=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input class="ecell wide" value="${p.part}" onchange="upField(${p.id},'part',this.value)"></td>
+      <td><span class="ctag c${p.cat}">${p.cat}</span></td>
+      <td style="font-size:11.5px;color:var(--ink-muted)">${p.action}</td>
+      <td><input class="ecell nrw" type="number" min="1" value="${p.qty}" onchange="upField(${p.id},'qty',+this.value)"></td>
+      <td><input class="ecell" style="width:85px" type="number" min="0" value="${p.price}" onchange="upField(${p.id},'price',+this.value)"></td>
+      <td class="rowtot" id="rt-${p.id}">${(p.qty*p.price).toLocaleString()}</td>
+      <td><button class="delbtn" onclick="delPart(${p.id})">✕</button></td>`;
+    tb.appendChild(tr);
+  });
+  updateTotal();
+}
+function upField(id,f,v){
+  const p=parts.find(x=>x.id===id); if(!p) return;
+  p[f]=v;
+  const c=document.getElementById(`rt-${id}`);
+  if(c) c.textContent=(p.qty*p.price).toLocaleString();
+  updateTotal();
+}
+function delPart(id){ parts=parts.filter(p=>p.id!==id); renderParts(); }
+function addPart(){
+  parts.push({id:nid++,part:'New Component',cat:'Other',action:'Replace',qty:1,price:0});
+  renderParts();
+  const last=document.querySelector('#ptbody tr:last-child');
+  if(last){ last.scrollIntoView({behavior:'smooth',block:'nearest'}); last.querySelector('input').focus(); }
+}
+
+/* Step 4 */
+function routeApproval(){
+  const tot=calcTot(); const fmt=`AED ${tot.toLocaleString()}`;
+  goStep(4);
+  setTimeout(()=>{
+    if(tot<=THR){
+      document.getElementById('s4badge').textContent='✅ Step 4 of 4';
+      document.getElementById('s4title').textContent='Claim Auto-Approved';
+      document.getElementById('s4desc').textContent='Estimate is within the authorization threshold — approved instantly.';
+      document.getElementById('scr-auto').classList.remove('hidden');
+      document.getElementById('auto-est').textContent=fmt;
+      document.getElementById('auto-amt').textContent=fmt;
+      setTimeout(()=>aiAppend(`✅ Claim auto-approved. ${fmt} is within AED 3,000 threshold. Repair authorization issued.`),700);
+      setTimeout(()=>aiFind(`<div class="af-hd">Routing Decision</div>
+        <div class="af-row"><span class="af-n">Total Estimate</span><span class="af-v vok">${fmt}</span></div>
+        <div class="af-row"><span class="af-n">Threshold</span><span class="af-v">AED 3,000</span></div>
+        <div class="af-row"><span class="af-n">Result</span><span class="af-v vok">Auto-Approved</span></div>`),1300);
+    } else {
+      const exc=tot-THR; const fmtE=`AED ${exc.toLocaleString()}`;
+      document.getElementById('s4badge').textContent='📧 Step 4 of 4';
+      document.getElementById('s4title').textContent='Approval Email Sent';
+      document.getElementById('s4desc').textContent='Estimate exceeds threshold — forwarded to Claims Manager.';
+      document.getElementById('scr-manual').classList.remove('hidden');
+      document.getElementById('man-est').textContent=fmt;
+      document.getElementById('man-amt').textContent=fmt;
+      document.getElementById('man-exc').textContent=fmtE;
+      document.getElementById('man-over').textContent=fmtE;
+      document.getElementById('email-amt').textContent=fmt;
+      document.getElementById('email-est').textContent=fmt;
+      document.getElementById('email-exc').textContent=fmtE;
+      setTimeout(()=>aiAppend(`📧 Approval request sent to Ahmed Al Mansoori. ${fmt} exceeds AED 3,000 by ${fmtE}. Awaiting decision within 24 hours.`),700);
+      setTimeout(()=>aiFind(`<div class="af-hd">Routing Decision</div>
+        <div class="af-row"><span class="af-n">Total Estimate</span><span class="af-v vdgr">${fmt}</span></div>
+        <div class="af-row"><span class="af-n">Threshold</span><span class="af-v">AED 3,000</span></div>
+        <div class="af-row"><span class="af-n">Over By</span><span class="af-v vwarn">${fmtE}</span></div>
+        <div class="af-row"><span class="af-n">Result</span><span class="af-v vwarn">Approval Required</span></div>`),1300);
+    }
+  },600);
+}
+
+function resetAll(){
+  photos={front:false,back:false,left:false,right:false};
+  docs={police:false,vin:false}; fraudDone=false;
+  ['front','back','left','right'].forEach(s=>document.getElementById(`zone-${s}`).classList.remove('up'));
+  document.getElementById('upbar-wrap').style.display='none';
+  document.getElementById('ucnt').textContent='0 / 4';
+  document.getElementById('upfill').style.width='0%';
+  document.getElementById('s1hint').textContent='Click each photo zone to simulate upload';
+  const ob=document.getElementById('btn-ocr'); ob.classList.add('hidden'); ob.disabled=false; ob.textContent='🔍 Run OCR Analysis';
+  ['police','vin'].forEach(d=>{document.getElementById(`doc-${d}`).classList.remove('up');});
+  document.getElementById('fraud-wrap').classList.remove('show');
+  document.getElementById('ffill').style.width='0%';
+  document.getElementById('fcl-grid').innerHTML='';
+  const vb=document.getElementById('btn-verify'); vb.disabled=false; vb.textContent='🔎 Run Verification & Fraud Check'; vb.onclick=runFraud;
+  parts=[
+    {id:1,part:'Front Bumper Assembly',cat:'Body',action:'Replace',qty:1,price:920},
+    {id:2,part:'Right Headlight Unit',cat:'Lighting',action:'Replace',qty:1,price:580},
+    {id:3,part:'Right Front Fender',cat:'Body',action:'Replace',qty:1,price:740},
+    {id:4,part:'Hood / Bonnet Panel',cat:'Body',action:'Replace',qty:1,price:1050},
+    {id:5,part:'Radiator Grille',cat:'Body',action:'Replace',qty:1,price:260},
+    {id:6,part:'Windshield Glass',cat:'Glass',action:'Replace',qty:1,price:880},
+    {id:7,part:'Airbag Module (Driver)',cat:'Safety',action:'Replace',qty:1,price:1200},
+    {id:8,part:'Labour – Mechanical',cat:'Labour',action:'Service',qty:5,price:150},
+    {id:9,part:'Labour – Body & Paint',cat:'Labour',action:'Service',qty:6,price:120},
+  ]; nid=10;
+  document.getElementById('scr-auto').classList.add('hidden');
+  document.getElementById('scr-manual').classList.add('hidden');
+  goStep(1);
+}
+
+aiMsg(1);
+</script>
+</body>
+</html>
